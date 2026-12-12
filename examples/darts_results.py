@@ -1,5 +1,6 @@
 """Build the 2027 PDC draw from the public tournament article. No HA secrets."""
 import html
+import unicodedata
 import json
 import logging
 import os
@@ -26,6 +27,34 @@ def player(value):
     if not value or len(value) > 60 or any(c in value for c in '{}<>|=\n'):
         raise ValueError('invalid player name')
     return value
+
+
+def schedule(source, players):
+    """Match published session rows to opening draw positions, never playing order."""
+    def normal(text):
+        value = unicodedata.normalize('NFKD', text.lower()).replace('ł', 'l')
+        return re.sub('[^a-z]', '', value)
+
+    names = [normal(name) for name in players]
+    fixtures = {}
+    day = None
+    for line in source.splitlines():
+        header = re.search(r'title\s*=\s*\w+,\s*(\d+) (December 2026|January 2027)', line, re.I)
+        if header:
+            month = '2026-12' if header[2].lower().startswith('dec') else '2027-01'
+            day = f'{month}-{int(header[1]):02d}'
+        match = re.match(r"^\|\s*'*(\d+)'*\s*\|\|", line)
+        if not day or not match:
+            continue
+        rd = next((r for r, end in enumerate((64, 96, 112, 120)) if int(match[1]) <= end), None)
+        if rd is None:
+            continue
+        row = normal(line)
+        slots = {i >> (rd+1) for i, name in enumerate(names) if name and name in row}
+        if len(slots) == 1:
+            fixtures[f'{rd}:{slots.pop()}'] = day
+    return fixtures
+
 
 
 def parse(source):
@@ -75,7 +104,7 @@ def parse(source):
         for i, score in enumerate(matches):
             if rd and score and not all(rounds[rd-1][2*i:2*i+2]):
                 raise ValueError('missing feeder result')
-    return dict(players=players, rounds=rounds)
+    return dict(players=players, rounds=rounds, fixtures=schedule(source, players))
 
 
 def slot(now):
@@ -88,7 +117,7 @@ def slot(now):
 
 
 def download():
-    req = Request(URL, headers={'User-Agent': 'DartsBracketCard/0.1 (Home Assistant scheduled draw; https://www.home-assistant.io/)'})
+    req = Request(URL, headers={'User-Agent': 'DartsBracketCard/0.2 (Home Assistant scheduled draw; https://www.home-assistant.io/)'})
     with urlopen(req, timeout=18) as response:
         return response.read(1500000).decode('utf-8')
 
@@ -99,7 +128,7 @@ def refresh(path=CACHE, now=None, fetch=download):
         old = json.loads(path.read_text(encoding='utf-8'))
     except (FileNotFoundError, json.JSONDecodeError):
         old = {}
-    if old and (old['rounds'][-1][0] or old['updated'] >= slot(now).timestamp()):
+    if 'fixtures' in old and (old['rounds'][-1][0] or old['updated'] >= slot(now).timestamp()):
         return
     draw = parse(fetch())
     if old:
