@@ -1,0 +1,9 @@
+title: Darts
+views:
+  - title: World Darts Championship
+    icon: mdi:bullseye-arrow
+    path: draw
+    type: panel
+    cards:
+      - type: custom:darts-bracket-card
+        source: wikipedia
