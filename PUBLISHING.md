@@ -10,7 +10,7 @@
 
 ## Before release
 
-1. Confirm the code license, copyright notice and public Git author details. Add your chosen license before distributing the code. Keep the data attribution in the README.
+1. Confirm the code license, copyright notice and public Git author details. Keep the MIT notice in the distributed module. Keep the data attribution in the README.
 2. Check that Issues, topics and GitHub Actions remain enabled. Never upload a Home Assistant configuration directory.
 3. In a separate HA test dashboard, load the module and check the card picker, all five tabs, browser caching and a narrow display. Test snapshot mode only if desired. Check the README screenshots render on GitHub.
 4. Verify the tests and the HACS workflow pass without ignored checks. If release metadata is needed for the validator, create the release and rerun validation. Do not claim a passing check until it has actually run.
