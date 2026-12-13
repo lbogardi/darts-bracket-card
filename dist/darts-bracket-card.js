@@ -1,4 +1,4 @@
-// World Darts Championship Bracket 0.1.0. No build step or external JS.
+// World Darts Championship Bracket 0.2.0. No build step or external JS.
 const endpoint = 'https://en.wikipedia.org/w/api.php?action=parse&page=2027_PDC_World_Darts_Championship&prop=wikitext&format=json&origin=*';
 const snapshot = '/local/darts-2027.json';
 let flight;
@@ -51,7 +51,7 @@ export function parseDraw(source, updated=Math.floor(Date.now()/1000)) {
   }
   if(seeds.size!==32 || players.filter(seeded).length!==32 || new Set(players.map(x=>x.replace(/ \(\d+\)$/,''))).size!==128)
     throw Error('Incomplete field');
-  return {players, rounds, updated};
+  return {players, rounds, updated, fixtures:schedule(source,players)};
 }
 
 async function retrieve(local) {
@@ -93,7 +93,67 @@ export function bracket(data) {
   return {rounds, champion:players[0]};
 }
 
-const cacheKey = 'darts-bracket-card-2027-v1-';
+export const matchDays = [
+  ...[11,12,13,14,15,16,17,18,19,20,21,22,23,27,28,29,30].map(d=>'2026-12-'+d),
+  '2027-01-01','2027-01-02','2027-01-03'
+];
+
+export function defaultDay(now=new Date()) {
+  const local=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  return matchDays.find(day=>day>=local) ?? matchDays.at(-1);
+}
+
+export function dayLabel(day) {
+  const weekday=new Date(day+'T12:00:00Z').getUTCDay();
+  return day+' - '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][weekday];
+}
+
+// Published opening draw, in bracket order. Also supports pre-schedule snapshots.
+const openingDays=[
+  11,12,11,12,13,13,16,13,12,12,12,11,19,12,14,19,
+  16,17,18,17,16,15,17,17,15,15,13,14,18,16,19,16,
+  13,18,15,17,19,15,13,14,14,16,12,13,17,13,17,16,
+  17,15,16,18,15,18,19,19,18,18,18,19,12,11,15,19
+];
+
+function schedule(source, players) {
+  const normal=s=>s.toLowerCase().normalize('NFKD').replaceAll('ł','l').replace(/[^a-z]/g,'');
+  const names=players.map(normal);
+  const fixtures={};
+  let day;
+  for(const line of source.split(/\r?\n/)){
+    const header=line.match(/title\s*=\s*\w+,\s*(\d+) (December 2026|January 2027)/i);
+    if(header) day=(header[2].toLowerCase().startsWith('dec')?'2026-12-':'2027-01-')+header[1].padStart(2,'0');
+    if(!day) continue;
+    const match=line.match(/^\|\s*'*(\d+)'*\s*\|\|/);
+    if(!match) continue;
+    const round=[64,96,112,120].findIndex(end=>Number(match[1])<=end);
+    if(round<0) continue;
+    // Session order differs from draw order. A named player identifies a
+    // unique branch, even when the other participant is still undecided.
+    const row=normal(line);
+    const slots=new Set();
+    names.forEach((name,i)=>{if(name && row.includes(name)) slots.add(i>>(round+1));});
+    if(slots.size===1) fixtures[round+':'+[...slots][0]]=day;
+  }
+  return fixtures;
+}
+
+export function matchDay(fixtures,round,index) {
+  if(round>=4) return matchDays[round+13];
+  const day=fixtures?.[round+':'+index];
+  if(matchDays.includes(day)) return day;
+  return round===0 ? '2026-12-'+openingDays[index] : null;
+}
+
+function pagesFor(fixtures,day) {
+  const pages=new Set();
+  for(let r=0;r<7;r++) for(let i=0;i<(64>>r);i++)
+    if(matchDay(fixtures,r,i)===day) pages.add(r>=4?finals:i>>(4-r));
+  return pages;
+}
+
+const cacheKey = 'darts-bracket-card-2027-v2-';
 const finals = 4;
 const minute = 60000;
 
@@ -125,7 +185,12 @@ h1 span,.won{color:var(--accent)}
 nav{display:flex;gap:4px;flex:1;max-width:620px}
 button{color:#c9dcf1;flex:1;background:#172b42;border:1px solid #304a63;border-radius:7px;padding:0 2px;height:34px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer}
 button[aria-pressed=true]{background:var(--accent);border-color:transparent;color:#042322;font-weight:bold}
-button:focus-visible{outline:2px solid white}
+select,.spoiler{flex:none;color:#edf6ff;background:#172b42;height:34px;border:1px solid #476581;border-radius:7px;padding:0 6px;font:600 12px system-ui;cursor:pointer}
+.spoiler[aria-pressed=true]{background:#263950;color:#ffda80;border-color:#967c47}
+.match.scheduled{outline:1px solid #ff545f;outline-offset:-1px}
+.day-tab{box-shadow:inset 0 -3px #ff545f}
+.day-key{color:#ff858c}
+button:focus-visible,select:focus-visible{outline:2px solid white}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.4cqw;flex:1;min-height:0}
 .col{min-height:0;display:flex;flex-direction:column;min-width:0}
 h2{display:flex;align-items:baseline;justify-content:space-between;margin:0;height:19px;line-height:1.2;font-size:clamp(12px,1.25cqw,15px);color:#e6f4ff}
@@ -151,17 +216,21 @@ small{font-weight:400}
 .champ div{font-size:11px;letter-spacing:1px;margin-bottom:6px}
 a{color:#aacee8}
 .warn{color:#ffcb77}
-@container(max-width:900px){button{font-size:12px}h1{max-width:180px}}
+@container(max-width:1100px){h1{max-width:180px}button{font-size:12px}}
+@container(max-width:790px){h1{font-size:13px;max-width:134px}header{gap:4px}nav{gap:2px}.spoiler,select{font-size:11px;padding:0 3px}}
 @container(max-width:640px){.grid{column-gap:5cqw;overflow-x:auto;scroll-snap-type:x mandatory;display:flex}
 .grid .col.final-match + .col .slot:before{width:5cqw}
 .col{flex:0 0 47.5%;scroll-snap-align:start}.col:not(:last-child) .slot:after,.col:not(:first-child) .slot:before{width:2.5cqw}
-header{flex-wrap:wrap}nav{flex-basis:100%}footer{font-size:10px}h1{font-size:14px;max-width:none}h2 small,.legend{display:none}}
+header{flex-wrap:wrap}nav{order:4;flex-basis:100%}footer{font-size:10px}h1{font-size:14px;max-width:none;flex-basis:100%}select{flex:1}h2 small,.legend{display:none}}
 `;
 function add(parent,tag,cls='',text='') {
   const node=document.createElement(tag);
   node.className=cls; node.textContent=text; parent.append(node); return node;
 }
 class DartsDraw extends HTMLElement {
+  hideResults=true;
+  day=defaultDay();
+  followToday=true;
   static getStubConfig() { return {source:'wikipedia'}; }
   getCardSize() { return 10; }
   getGridOptions() { return {columns:'full',rows:'auto'}; }
@@ -207,10 +276,15 @@ class DartsDraw extends HTMLElement {
   accept(data) {
     this.tree=bracket(data);
     this.data=data;
-    this.page ??= this.tree.rounds[3].every(m=>m.score) ? finals : 0;
+    this.page ??= pagesFor(data.fixtures,this.day).values().next().value ?? 0;
   }
   load=async()=>{
     if (!this.source || document.hidden || this.pending===this.source || Date.now()<this.retryAt) return;
+    if(this.followToday && this.day!==defaultDay()){
+      this.day=defaultDay();
+      this.page=pagesFor(this.data?.fixtures,this.day).values().next().value ?? 0;
+      this.render();
+    }
     const now=Date.now();
     this.stamp();
     if (this.data && !this.failed && this.checked <= now) {
@@ -273,16 +347,35 @@ class DartsDraw extends HTMLElement {
     const title=add(header,'h1','','PDC World Darts Championship ');
     add(title,'span','','2027');
     if (this.data) {
-      const count=this.data.rounds.flat().filter(Boolean).length;
+      const pages=pagesFor(this.data.fixtures,this.day);
+      const picker=add(header,'select');
+      picker.setAttribute('aria-label','Match day');
+      for(const day of matchDays) add(picker,'option','',dayLabel(day)).value=day;
+      picker.value=this.day;
+      picker.onchange=()=>{
+        this.day=picker.value;
+        this.followToday=this.day===defaultDay();
+        const choices=pagesFor(this.data.fixtures,this.day);
+        if(!choices.has(this.page)) this.page=choices.values().next().value ?? 0;
+        this.render();
+        root.querySelector('select').focus({preventScroll:true});
+      };
 
       const nav=add(header,'nav');nav.setAttribute('aria-label','Draw sections');
       for (let i=0;i<=finals;i++) {
         const b=add(nav,'button');
         b.setAttribute('aria-pressed',String(i===this.page));
+        if(pages.has(i)) b.classList.add('day-tab');
         b.textContent=i===finals?'Finals':'Draw '+(i+1);
-        b.onclick=()=>{this.page=i;this.render();root.querySelector('[aria-pressed=true]').focus({preventScroll:true});};
+        b.onclick=()=>{this.page=i;this.render();root.querySelector('nav [aria-pressed=true]').focus({preventScroll:true});};
       }
-      add(header,'div','small',count+' / 127 played');
+      const shield=add(header,'button','spoiler',this.hideResults?'Spoiler mode: on':'Spoiler mode: off');
+      shield.setAttribute('aria-pressed',String(this.hideResults));
+      shield.onclick=()=>{
+        this.hideResults=!this.hideResults;
+        this.render();
+        root.querySelector('.spoiler').focus({preventScroll:true});
+      };
       const grid=add(main,'div','grid');
       const final=this.page===finals;
       for(let j=0;j<(final?3:4);j++){
@@ -291,13 +384,19 @@ class DartsDraw extends HTMLElement {
         add(head,'small','',dates[r]);
         const n=16>>j;
         const matches=final?this.tree.rounds[r]:this.tree.rounds[r].slice(n*this.page,n*(this.page+1));
-        for(const m of matches){
+        for(const [offset,m] of matches.entries()){
+          const index=final?offset:n*this.page+offset;
           const slot=add(col,'div','slot'), box=add(slot,'div','match');
-          m.pair.forEach((name,k)=>{
-            const row=add(box,'div','row'+(!name?' empty':k===m.winner?' won':''));
+          if(matchDay(this.data.fixtures,r,index)===this.day) box.classList.add('scheduled');
+          m.pair.forEach((player,k)=>{
+            // Suppress advancement in the DOM, including tooltips and accessible text.
+            const name=this.hideResults && r>0 ? null : player;
+            const row=add(box,'div','row'+(!name?' empty':!this.hideResults && k===m.winner?' won':''));
             if (seeded(name)) row.classList.add('seeded');
-            add(row,'span','',name||'TBD').title=name||'Awaiting result';
-            add(row,'b','',String(m.score?.[k]??'–'));
+            const hidden=this.hideResults && r>0;
+            const label=name || (hidden?'Winner of '+labels[r-1]+' #'+(2*index+k+1):'TBD');
+            add(row,'span','',label).title=label;
+            add(row,'b','',this.hideResults?'–':String(m.score?.[k]??'–'));
           });
         }
       }
@@ -305,14 +404,18 @@ class DartsDraw extends HTMLElement {
         const col=add(grid,'div','col');add(col,'h2','','Champion');
         const champ=add(add(col,'div','slot'),'div','champ');
         add(champ,'div','','WORLD CHAMPION');
-        champ.append(this.tree.champion||'To be decided');
+        champ.append(this.hideResults?'Hidden':this.tree.champion||'To be decided');
       }
     }
     const foot=add(main,'footer');add(foot,'span');
     const legend=add(foot,'div','legend');
     add(legend,'span','gold','Seeded');
     legend.append('  ·  ');
-    add(legend,'span','won','Winner');
+    if(!this.hideResults){
+      add(legend,'span','won','Winner');
+      legend.append('  ·  ');
+    }
+    add(legend,'span','day-key',pagesFor(this.data?.fixtures,this.day).size?'Selected day':'Pairings not announced');
     const link=add(foot,'a','','Wikipedia · draw & results');
     link.href='https://en.wikipedia.org/wiki/2027_PDC_World_Darts_Championship#Draw';
     link.target='_blank';link.rel='noopener noreferrer';

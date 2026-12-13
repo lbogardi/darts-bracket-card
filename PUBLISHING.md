@@ -6,7 +6,7 @@
 - Description — A compact Home Assistant card for the 2027 World Darts Championship with seeds, set scores, four draw sections and Finals.
 - Topics — `home-assistant`, `hacs`, `lovelace-custom-card`, `darts`, `sports`, `tournament-bracket`
 - Category — Dashboard in Marketplace, `plugin` in HACS
-- First proposed release — `v0.1.0`
+- First proposed release — `v0.2.0`
 
 ## Before release
 
@@ -22,7 +22,7 @@ See the [official dashboard packaging guide](https://contributors.home-assistant
 
 ## Suggested release notes
 
-World Darts Championship Bracket v0.1.0 brings the 2027 tournament to Home Assistant. Follow four groups of 32 players, then switch to Finals. Seeded players appear in gold and winners advance in green. The card caches the latest draw in your browser. The optional server updater keeps a shared snapshot even when no dashboards are open. Scores come from Wikipedia and may lag the official results. This version supports the 2027 draw only.
+World Darts Championship Bracket v0.2.0 brings the 2027 tournament to Home Assistant. Follow four groups of 32 players, then switch to Finals. Seeded players appear in gold and winners advance in green. Pick a match day for red outlines. Spoiler mode hides scores and advancing players by default. The card caches the latest draw in your browser. The optional server updater keeps a shared snapshot even when no dashboards are open. Scores come from Wikipedia and may lag the official results. This version supports the 2027 draw only.
 
 ## Suggested forum post
 
@@ -34,4 +34,4 @@ The card works with a single YAML line, `type: custom:darts-bracket-card`. By de
 
 I’d particularly like feedback on readability on smaller tablets and any discrepancies in the draw. This is an independent fan project for the 2027 tournament. Results may lag play.
 
-_Add the tested installation link, repository link and draw screenshot before posting._
+_Add the tested installation link, repository link and spoiler-safe screenshot before posting._

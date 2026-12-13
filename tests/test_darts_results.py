@@ -49,6 +49,13 @@ class DartsTest(unittest.TestCase):
         walk = result().replace('score01 = 3\n','score01 = [[Walkover|w/o]]\n')
         self.assertEqual(darts.parse(walk)['rounds'][0][0], ['W/O', None])
 
+    def test_fixture_order(self):
+        names = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot']
+        source = '''{{hidden begin|title=Sunday, 20 December 2026}}
+| 65 || [[Echo]] || ||
+| 66 || || ||'''
+        self.assertEqual(darts.schedule(source, names), {'1:1': '2026-12-20'})
+
     def test_slots_and_cache_safety(self):
         with tempfile.TemporaryDirectory() as folder:
             cache = Path(folder)/'draw.json'

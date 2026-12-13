@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 globalThis.HTMLElement=class {};
 globalThis.customElements={get:()=>true};
 const source=await readFile(new URL('../dist/darts-bracket-card.js',import.meta.url));
-const {bracket,seeded,refreshDue,parseDraw}=await import('data:text/javascript;base64,'+source.toString('base64'));
+const {bracket,seeded,refreshDue,parseDraw,defaultDay,dayLabel,matchDay,matchDays}=await import('data:text/javascript;base64,'+source.toString('base64'));
 
 test('winners flow through all eight sections and finals in draw order',()=>{
   const players=Array.from({length:128},(_,i)=>'Player '+(i+1));
@@ -74,4 +74,32 @@ test('article variants, walkovers and unfinished matches',()=>{
   assert.equal(data.players[0],'Other (1)');
   assert.deepEqual(data.rounds[0][0],['W/O',null]);
   assert.equal(bracket(data).champion,undefined);
+});
+
+test('match dates use local days and skip breaks',()=>{
+  assert.equal(matchDays.length,20);
+  assert.equal(new Set(matchDays).size,20);
+  assert.equal(dayLabel('2026-12-12'),'2026-12-12 - Sat');
+  assert.equal(defaultDay(new Date(2026,11,13,0,1)),'2026-12-13');
+  assert.equal(defaultDay(new Date(2026,11,25)),'2026-12-27');
+  assert.equal(defaultDay(new Date(2026,11,31)),'2027-01-01');
+  assert.equal(defaultDay(new Date(2027,0,4)),'2027-01-03');
+  assert.equal(matchDay({},0,0),'2026-12-11');
+  assert.equal(matchDay({},1,0),null);
+  for(let i=4;i<=6;i++) assert.equal(matchDay({},i,0),'2027-01-0'+(i-3));
+  assert.deepEqual(matchDays.slice(0,9).map(d=>
+    Array.from({length:64},(_,i)=>matchDay({},0,i)).filter(x=>x===d).length),
+    [4,8,8,4,8,8,8,8,8]);
+});
+
+test('match number selects a round and a name locates the actual branch',()=>{
+  const text=article().replace(/Player (\d+)/g,(_,n)=>'Player '+String.fromCharCode(65+Math.floor(n/26),65+n%26));
+  const schedule=`{{hidden begin|title=Friday, 11 December 2026}}
+| '''01''' || [[Player AF]] || || [[Player AG]]
+{{hidden begin|title=Sunday, 20 December 2026}}
+| '''65''' || [[Player AF]] || ||
+| '''66''' || || ||`;
+  const {fixtures}=parseDraw(schedule+'\n'+text);
+  assert.deepEqual(fixtures,{'0:2':'2026-12-11','1:1':'2026-12-20'});
+  assert.equal(matchDay(fixtures,1,1),'2026-12-20');
 });
