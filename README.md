@@ -114,3 +114,7 @@ Please keep scores and winners out of issue titles. Crop personal details from s
 ## Development
 
 The single JavaScript module in `dist/` is the editable source. Run `npm test` with Node 22+ and `python3 -m unittest discover -s tests` for the optional updater. No dependency installation or build is required. Tests use synthetic draws. Report problems with browser and HA versions, data mode and a redacted error message. Never include credentials or configuration backups.
+
+## License
+
+The card and optional updater use the [MIT License](LICENSE), copyright 2026 lbogardi. Wikipedia content remains subject to [its own attribution and licensing terms](#data-privacy-and-limitations).
