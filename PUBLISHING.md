@@ -2,7 +2,7 @@
 
 ## Repository settings
 
-- Suggested GitHub repository name `darts-bracket-card`
+- GitHub repository [lbogardi/darts-bracket-card](https://github.com/lbogardi/darts-bracket-card)
 - Description — A compact Home Assistant card for the 2027 World Darts Championship with seeds, set scores, four draw sections and Finals.
 - Topics — `home-assistant`, `hacs`, `lovelace-custom-card`, `darts`, `sports`, `tournament-bracket`
 - Category — Dashboard in Marketplace, `plugin` in HACS
@@ -11,7 +11,7 @@
 ## Before release
 
 1. Confirm the code license, copyright notice and public Git author details. Add your chosen license before distributing the code. Keep the data attribution in the README.
-2. Publish the contents of this folder at the root of a public GitHub repository. Enable Issues, add the description and topics, and enable GitHub Actions. Never upload a Home Assistant configuration directory.
+2. Check that Issues, topics and GitHub Actions remain enabled. Never upload a Home Assistant configuration directory.
 3. In a separate HA test dashboard, load the module and check the card picker, all five tabs, browser caching and a narrow display. Test snapshot mode only if desired. Check the README screenshots render on GitHub.
 4. Verify the tests and the HACS workflow pass without ignored checks. If release metadata is needed for the validator, create the release and rerun validation. Do not claim a passing check until it has actually run.
 5. Publish a full GitHub release for the tested commit. Attach the exact `dist/darts-bracket-card.js` file as `darts-bracket-card.js`. The source archive is for maintainers. Do not attach it under the plugin ZIP name.
@@ -34,4 +34,4 @@ The card works with a single YAML line, `type: custom:darts-bracket-card`. By de
 
 I’d particularly like feedback on readability on smaller tablets and any discrepancies in the draw. This is an independent fan project for the 2027 tournament. Results may lag play.
 
-_Add the tested installation link, repository link and spoiler-safe screenshot before posting._
+[Installation instructions](https://github.com/lbogardi/darts-bracket-card#installation) · [Spoiler-safe preview](docs/spoilers.png) · [Feedback](https://github.com/lbogardi/darts-bracket-card/issues/new?template=feedback.md)

@@ -1,8 +1,18 @@
 # World Darts Championship Bracket
 
-Follow the 2027 PDC World Darts Championship from a Home Assistant dashboard. Four tabs cover 32 players each. Finals shows the last eight through to the champion. Gold names mark the seeds, green rows mark winners, and a dash means a result has not been reported. Scores are in sets.
+Put the **2027 PDC World Darts Championship** on your Home Assistant dashboard. Find today's pairings on a kitchen tablet, then reveal results when you've caught up. Spoiler mode is on the first time you open the card.
+
+[Install the card](#installation) · [Follow a match day](#follow-a-match-day) · [Share feedback](#feedback-and-suggestions)
 
 ![Match day with spoiler mode enabled](docs/spoilers.png)
+
+## Features
+
+- **Full draw** — Draw 1 through Draw 4 each show 32 players. Finals takes you from the last eight to the champion.
+- **Match-day picker** — Jump to a playing date and follow the red outlines across the draw.
+- **Seeds and scores** — Gold names include the seed in parentheses. With spoilers off, green rows mark winners, scores show sets and a dash means a result is pending.
+- **Tablet and phone layouts** — Use a full-width panel on a tablet or swipe across rounds on a phone.
+- **Automatic updates** — The browser caches the draw and checks twice daily while open. An optional shared snapshot keeps updating when every screen is off.
 
 ## Follow a match day
 
@@ -19,19 +29,40 @@ Choose one of the 20 playing dates to the left of Draw 1, for example `2026-12-1
 
 The [match schedule](https://en.wikipedia.org/wiki/2027_PDC_World_Darts_Championship#Schedule) is read alongside the bracket. Match numbers identify the round, while player names identify the branch. Rounds 2–4 get outlines once the schedule identifies a participant. Dates for the opening round and finals are also built in. Upgrade the optional Python script with the card for later-round fixture assignments.
 
-## Add the card
+## Installation
 
-Install **World Darts Championship Bracket** as a Dashboard resource through the Home Assistant Marketplace or HACS when available. Refresh your browser and choose the card in the card picker. A full-width **Panel** view gives the bracket the most room. On phones, swipe across the rounds.
+Choose one method. The default card needs internet access and a modern browser. The default data source needs no Python script or API key.
 
-For manual installation, copy [darts-bracket-card.js](dist/darts-bracket-card.js) to `/config/www/darts-bracket-card.js`. Register `/local/darts-bracket-card.js?v=0.2.0` once as a JavaScript module under dashboard resources. If you manage resources in YAML, add the module there instead. Avoid registering both the manual and Marketplace copies.
+### Option A · HACS
 
-Use this card configuration or see the [complete panel example](examples/dashboard.yaml).
+1. Open HACS and choose **⋮ → Custom repositories**. See the [HACS guide](https://www.hacs.xyz/docs/faq/custom_repositories/) for screenshots.
+2. Paste `https://github.com/lbogardi/darts-bracket-card`, select **Dashboard** (called **Plugin** in some versions), then choose **Add**.
+3. Search for **World Darts Championship Bracket** or `darts-bracket-card`, open it and choose **Download**.
+4. Reload the browser on each display, then [add the card](#add-the-card). Use HACS for future updates.
+
+### Option B · Manual installation
+
+1. Save the [raw JavaScript file](https://raw.githubusercontent.com/lbogardi/darts-bracket-card/main/dist/darts-bracket-card.js) as `/config/www/darts-bracket-card.js`. Create the folder if needed. If you just created `www` for the first time, restart Home Assistant to make it available.
+2. In your profile, enable **Advanced mode** if needed. Go to **Settings → Dashboards → ⋮ → Resources → Add resource**.
+3. Enter `/local/darts-bracket-card.js?v=0.2.0`, select **JavaScript module** and save. If you manage resources in YAML, register the same URL with `type: module` there instead.
+4. Reload the browser. For updates, replace the file and change the version in the existing resource URL so tablets fetch the new copy.
+
+### Add the card
+
+1. Edit a dashboard. For a dedicated bracket, add a view named **Darts** with the **Panel** layout and use this as its only card.
+2. Choose **Add card → Manual**, paste the configuration below and save. You can also search the picker for **World Darts Championship Bracket**.
 
 ```yaml
 type: custom:darts-bracket-card
 ```
 
-The default works without API keys, custom integrations, scripts or a restart. It needs a modern browser and internet access.
+Open the view. Choose a day and look for red outlines. Tap **Spoiler mode** when you're ready to see scores.
+
+See the [complete panel example](examples/dashboard.yaml) for a YAML dashboard.
+
+**Custom element doesn't exist?** Check that the module URL opens JavaScript in the same browser, that the resource is registered only once and that the card type matches the example. Hard-refresh the page or reopen the companion app.
+
+**Missing results?** Check the footer timestamp and the source article. If Wikipedia is blocked on the tablet, try the optional snapshot below. A scheduled check can miss a late finish.
 
 ## Choose a data source
 
@@ -42,7 +73,12 @@ The default works without API keys, custom integrations, scripts or a restart. I
 
 Checks follow the afternoon and evening sessions at 17:30 and 00:30 UTC (18:30 and 01:30 CET). The card allows one minute for the server write. These fixed times can miss a late result until the next check. The footer shows the last successful retrieval. A completed final ends regular polling. Failed reads leave the previous draw visible. Browser errors retry after 15 minutes while visible. An overdue server snapshot is rechecked every five minutes.
 
+<details>
+<summary>Preview the Finals layout (possible spoilers)</summary>
+
 ![Finals with a single connector to the champion](docs/finals.png)
+
+</details>
 
 ### Optional shared snapshot
 
@@ -68,6 +104,12 @@ This independent community card covers **only the 2027 championship**. It is una
 In default mode the browser contacts Wikipedia directly when the card is displayed, including in the picker preview. Wikipedia receives normal network metadata such as IP address. Snapshot mode moves the upstream request to the server. No Home Assistant token, device state or location is sent to Wikipedia. The browser keeps public draw data in local storage. There is no analytics or device control.
 
 To uninstall, remove the card and its module through the original installation method. If used, remove the optional automation, command, Python file and snapshot, then reload the affected configuration. Browser cache keys start with `darts-bracket-card-2027-v2-`.
+
+## Feedback and suggestions
+
+How does the bracket fit on your screen? Is there a match-day detail you wish you could see at a glance? [Share an idea or feedback](https://github.com/lbogardi/darts-bracket-card/issues/new?template=feedback.md) or [report a bug](https://github.com/lbogardi/darts-bracket-card/issues/new?template=bug.md). Feedback from wall tablets and phones is especially welcome.
+
+Please keep scores and winners out of issue titles. Crop personal details from screenshots and leave out tokens, private URLs and configuration backups.
 
 ## Development
 
